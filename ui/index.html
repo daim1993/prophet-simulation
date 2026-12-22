@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prophet</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2310292f'/%3E%3Cpath d='M2 11 14 3v10z' fill='%23338ced'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--page:#eef3f3;--surface:#fff;--sunk:#e4ecec;--ink:#10292f;--ink2:#4c646a;--line:#cfdbdb;--line2:#9fb4b5;--accent:#0a6b66;--accent-ink:#fff;--tint:#d8ebe9;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;--mid:#e3e9e9;--good:#0b7a2a;--warn:#8a5a00;--bad:#b3261e;--fan1:#d3e6fb;--fan2:#a3cbf6;
+--num:Bahnschrift,"DIN Alternate","Barlow","Segoe UI",system-ui,sans-serif;--body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif}
+:root[data-theme=dark]{color-scheme:dark;--page:#0d1c20;--surface:#13262b;--sunk:#1b333a;--ink:#e6f0f0;--ink2:#9db4b8;--line:#28434a;--line2:#4a6a71;--accent:#4cc2b6;--accent-ink:#06201f;--tint:#1c4244;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--mid:#2f474d;--good:#5fd07c;--warn:#f0b64a;--bad:#ff8e85;--fan1:#193b58;--fan2:#225a8f}
+*{box-sizing:border-box}
+html{scrollbar-gutter:stable}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 var(--body)}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--num);font-weight:600;line-height:1.2;margin:0}
+h2{font-size:28px}h3{font-size:18px}
+p{margin:0}
+.app{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:100vh}
+.side{background:var(--ink);color:#dcebea;padding:20px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px;overflow:auto}
+[data-theme=dark] .side{background:#081418}
+.brand{font:600 24px/1 var(--num);padding:4px 12px 20px;color:#fff}
+.side button{background:none;border:0;text-align:left;padding:8px 12px;border-radius:4px;color:#b9d0cf;cursor:pointer}
+.side button:hover{background:#ffffff14;color:#fff}
+.side button[aria-current=page]{background:#ffffff22;color:#fff;font-weight:600}
+.side hr{border:0;border-top:1px solid #ffffff22;margin:10px 12px}
+.side .up{color:#a9c3c3;font-size:13px;padding:0 12px 14px}.up b{color:#fff;font-weight:600;display:block}.up label{display:flex;gap:7px;align-items:center;margin-top:7px;cursor:pointer}.up button{padding:4px 0;text-decoration:underline;font-size:13px}.up .err{color:#ffb4ab;margin:2px 0}
+.ready{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--tint);border-bottom:1px solid var(--line);padding:10px 28px}.ready[hidden]{display:none}.ready span{flex:1;min-width:220px}
+.engine{margin-top:auto;padding:12px;font-size:13px;color:#a9c3c3}
+.engine b{display:block;color:#fff;font-weight:600}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--line);padding:12px 28px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar .msg{flex:1;min-width:200px;color:var(--ink2);font-size:14px}
+.bar .msg b{color:var(--ink)}
+.track{height:4px;background:var(--sunk);border-radius:2px;margin-top:5px;overflow:hidden;max-width:420px}
+.track i{display:block;height:100%;background:var(--accent);width:0;transition:width .15s linear}
+.btn{border:1px solid var(--line2);background:var(--surface);border-radius:4px;padding:6px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink2)}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.small{padding:3px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+main{padding:26px 28px 60px;max-width:1480px}
+.view{display:none}.view.on{display:block}
+.head{margin-bottom:20px;max-width:78ch}
+.head p{color:var(--ink2);margin-top:6px}
+.two{display:grid;grid-template-columns:272px minmax(0,1fr);gap:28px;align-items:start}
+.inputs{border-top:3px solid var(--accent);padding-top:14px;display:grid;gap:12px}
+.inputs h3{font-size:16px}
+.f label{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink2);margin-bottom:3px}
+.f .box{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line2);border-radius:4px}
+.f .box:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--tint)}
+.f input,.f select{border:0;background:none;padding:6px 9px;width:100%;min-width:0;outline:0;font-variant-numeric:tabular-nums}
+.f select option{background:var(--surface)}
+.f .u{padding-right:9px;color:var(--ink2);font-size:13px;white-space:nowrap}
+.f.err .box{border-color:var(--bad)}
+.f small{color:var(--ink2);display:block;font-size:12.5px;line-height:1.35;margin-top:3px}
+.inputs details{border-top:1px solid var(--line);padding-top:10px}
+.inputs summary{cursor:pointer;font-weight:600;font-size:14px}
+.inputs details>div{display:grid;gap:12px;margin-top:12px}
+.figs{display:flex;flex-wrap:wrap;gap:8px 40px;padding-bottom:20px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.fig span{display:block;font-size:13.5px;color:var(--ink2)}
+.fig b{font:600 27px/1.25 var(--num)}
+.fig small{display:block;color:var(--ink2);font-size:12.5px}
+.good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:16px 18px;grid-column:span 6;min-width:0}
+.pane.w{grid-column:span 12}.pane.t{grid-column:span 8}.pane.n{grid-column:span 4}
+.pane>p{color:var(--ink2);font-size:13.5px;margin:-3px 0 10px;max-width:80ch}
+.pane .top{margin-bottom:6px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--ink2);font:12px var(--body);font-variant-numeric:tabular-nums}
+svg text.k{fill:var(--ink);font-weight:600}
+.grd{stroke:var(--line);stroke-width:1}.ax{stroke:var(--line2)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin-bottom:6px}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.leg i.ln{height:3px;vertical-align:4px;width:16px}
+.scroll{overflow:auto;max-height:430px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 7px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th{color:var(--ink2);font-weight:600;font-size:13px;position:sticky;top:0;background:var(--surface)}
+td.l,th.l{text-align:left}td.wrap{white-space:normal;min-width:130px}th:last-child,td:last-child{padding-right:2px}.moves{display:flex;flex-wrap:wrap;gap:10px 34px;margin-top:12px}.moves span{display:block;font-size:13px;color:var(--ink2)}.moves b{font:600 19px/1.3 var(--num)}
+tr.sum td{font-weight:600;border-top:2px solid var(--line2)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--page);padding:7px 10px;border-radius:4px;font-size:13px;line-height:1.45;z-index:50;display:none;max-width:280px;font-variant-numeric:tabular-nums}
+.lead{font:600 clamp(24px,2.6vw,36px)/1.22 var(--num);max-width:40ch;margin-bottom:22px;text-wrap:balance}
+.empty{color:var(--ink2);padding:36px 0}
+.stale{opacity:.45}
+.drop{border:1.5px dashed var(--line2);border-radius:4px;padding:16px;text-align:center;font-size:14px;color:var(--ink2);background:var(--surface)}
+.drop.over{border-color:var(--accent);background:var(--tint)}
+.heat{font-size:clamp(11px,3vw,14px)}.heat td{text-align:center;padding:8px 2px;border:2px solid var(--surface);color:#10292f}
+.heat th{text-align:center;padding:6px 2px;font-size:inherit}.heat th:first-child{text-align:right;padding-right:10px;white-space:nowrap}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:var(--page);padding:11px 16px;border-radius:4px;max-width:420px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+.toast.on{opacity:1}.toast.err{background:var(--bad);color:#fff}
+[data-theme=dark] .toast.err{color:#2a0705}
+@media(max-width:1180px){.pane,.pane.t,.pane.n{grid-column:span 12}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.brand{width:100%;padding:4px 12px}.side hr,.engine,.up{display:none}.two{grid-template-columns:minmax(0,1fr)}main,.bar{padding-left:16px;padding-right:16px}.bar{position:static}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.side,.bar,.inputs,.btn{display:none!important}.app,.two{display:block}.view.on .pane{break-inside:avoid}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="side" aria-label="Sections"><div class="brand">Prophet</div><div id="nav" style="display:contents"></div><div class="engine" id="engine">Starting</div><div class="up" id="up" hidden></div></nav>
+<div>
+<div class="ready" id="ready" role="status" hidden></div>
+<div class="bar"><div class="msg" id="msg" role="status">Starting the engine</div>
+<select id="prec" class="btn" aria-label="Precision"><option value="quick">Quick</option><option value="standard">Standard</option><option value="deep">Deep</option></select>
+<button class="btn" id="stop" hidden>Stop</button><button class="btn go" id="run" disabled>Run everything</button>
+<button class="btn" id="save">Export</button><button class="btn" id="theme" aria-label="Switch between light and dark">Dark</button></div>
+<main id="main"></main></div></div>
+<div class="tip" id="tip"></div><div class="toast" id="toast" role="alert"></div>
+<script id="wasm" type="text/plain">/*ENGINE*/</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=(v,d=0)=>(v??0).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+const M=v=>{v=v||0;const a=Math.abs(v),s=v<0?'−':'';const f=(x,u)=>s+'$'+N(x,x<100?1:0)+u;return a>=9.995e8?f(a/1e9,'bn'):a>=9.995e5?f(a/1e6,'m'):a>=1e4?f(a/1e3,'k'):s+'$'+N(a)};
+const P=(v,d=1)=>{const s=N(Math.abs(v*100),d);return(v<0&&/[1-9]/.test(s)?'−':'')+s+'%'};const Mt=v=>M(v).replace(/\.0(?=\D|$)/,'');
+const store={get(k){try{return JSON.parse(localStorage.getItem('prophet.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('prophet.'+k,JSON.stringify(v))}catch{}}};
+function toast(t,bad){const e=$('#toast');e.textContent=t;e.className='toast on'+(bad?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='toast',bad?7000:3000)}
+
+/* ---------- engine: desktop server or built-in browser engine ---------- */
+let native=false,worker=null,pending=null,seq=0;
+const WORKER=`let w,X;const E=new TextEncoder,D=new TextDecoder;
+onmessage=async e=>{const m=e.data;if(m.bytes){const r=await WebAssembly.instantiate(m.bytes,{env:{js_progress:(d,t)=>{const n=Date.now();if(n-(self.l||0)>80){self.l=n;postMessage({p:[d,t]})}}}});X=r.instance.exports;postMessage({ready:1});return}
+const put=s=>{const b=E.encode(s),p=X.alloc(b.length);new Uint8Array(X.memory.buffer,p,b.length).set(b);return[p,b.length]};
+const t=performance.now();try{const c=put(m.cmd),b=put(m.body),r=X.call(c[0],c[1],b[0],b[1]);const n=new DataView(X.memory.buffer).getUint32(r,true);const o=JSON.parse(D.decode(new Uint8Array(X.memory.buffer,r+4,n)));X.release(r,n+4);X.release(c[0],c[1]);X.release(b[0],b[1]);if(o.ok)o.ok.ms=performance.now()-t;postMessage({id:m.id,o})}catch(x){postMessage({id:m.id,o:{error:'The engine stopped on these inputs. Reset the assumptions and try again.',fatal:1}})}}`;
+function bootWorker(){return new Promise((ok,no)=>{const src=$('#wasm').textContent.trim();if(src.length<1000)return no(new Error('no engine'));
+ const bin=atob(src),b=new Uint8Array(bin.length);for(let i=0;i<b.length;i++)b[i]=bin.charCodeAt(i);
+ worker=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));
+ worker.onmessage=e=>{const m=e.data;if(m.ready)ok();else if(m.p)progress(...m.p);else if(pending&&pending.id===m.id){const p=pending;pending=null;if(m.o.fatal)worker=null;m.o.error?p.no(new Error(m.o.error)):p.ok(m.o.ok)}};
+ worker.onerror=()=>no(new Error('The browser blocked the built-in engine.'));worker.postMessage({bytes:b.buffer},[b.buffer])})}
+async function boot(){if(location.protocol.startsWith('http')){try{const r=await fetch('/api/progress');if(r.ok&&'total' in await r.json()){native=true;return}}catch{}}await bootWorker()}
+async function callRaw(cmd,body){
+ if(!native){if(!worker){await bootWorker();R={};}return new Promise((ok,no)=>{pending={id:++seq,ok,no};worker.postMessage({id:seq,cmd,body})})}
+ const tick=setInterval(async()=>{try{const j=await(await fetch('/api/progress')).json();progress(j.done,j.total)}catch{}},150);
+ try{let r;try{r=await fetch('/api/'+cmd,{method:'POST',headers:{'X-Prophet':'1'},body})}catch{throw new Error('The engine is not answering. Start Prophet again, then reload this page.')}
+  const j=await r.json();if(j.error)throw new Error(j.error);return j.ok}finally{clearInterval(tick)}}
+let chain=Promise.resolve();
+const call=(cmd,body)=>{const p=chain.then(()=>callRaw(cmd,body??JSON.stringify(A)));chain=p.catch(()=>{});return p};
+function progress(d,t){const i=$('#msg i');if(i&&t)i.style.width=Math.min(100,d/t*100)+'%'}
+
+/* ---------- assumptions ---------- */
+let A=null,DEF=null,R={},stale=new Set(),busy=false,custom=null;
+const PREC={quick:{paths:4096,outer:100000,fit:4096,ns:10,ni:512,fp:20000,q:5000},standard:{paths:20000,outer:1e6,fit:16384,ns:24,ni:2000,fp:100000,q:20000},deep:{paths:100000,outer:3e6,fit:65536,ns:48,ni:8000,fp:500000,q:100000}};
+function setPrec(k){const p=PREC[k];Object.assign(A.settings,{paths:p.paths});Object.assign(A.capital,{outer:p.outer,fit:p.fit,nested_states:p.ns,nested_inner:p.ni});A.plan.paths=p.fp;A.quote.sims=p.q}
+const STAGES=[['book','Reading the portfolio'],['value','Valuing every policy'],['capital','Finding the 1-in-200 loss'],['reports','Building IFRS 17 and embedded value'],['sens','Testing sensitivities'],['frontier','Searching asset mixes'],['forecast','Simulating the company'],['price','Testing the product'],['verify','Checking the engine']];
+const LIFE=['value','capital','reports','sens','frontier','verify'];
+// path, label, kind, min, max, note, results affected
+const F={
+ port:[['settings.policies','Policies','int',100,2000000,'Up to 2 million',['book',...LIFE]],['settings.seed','Random seed','id',0,1e9,'Same seed, same answer to the last digit',['book',...LIFE]]],
+ val:[['market.short_rate','Short interest rate','pct',-5,25],['market.long_rate','Long interest rate','pct',-5,25],['basis.lapse_whole','Whole life lapse','pct',0,60],['basis.lapse_term','Term life lapse','pct',0,60],['basis.lapse_unit','Unit-linked lapse','pct',0,60],['basis.mort_scale','Mortality level','pct',10,500,'100% is the standard table'],['basis.improvement','Mortality improvement','pct',-5,10,'A year']],
+ valx:[['market.eq_vol','Equity volatility now','pct',1,100],['market.eq_vol_long','Equity volatility, long run','pct',1,100],['market.eq_volvol','Volatility of volatility','num',0,2],['market.jump_rate','Market jumps a year','num',0,5],['market.jump_mean','Average jump','pct',-60,30],['market.hw_sigma','Interest rate volatility','pct',0,5],['market.hw_a','Rate mean reversion','num',.005,1],['market.infl_mean','Expense inflation','pct',-2,15],['market.fund_equity','Unit fund in equities','pct',0,100],['basis.unit_fee','Unit fund charge','pct',0,10],['basis.lapse_rate_sens','Lapse response to rates','num',0,100,'25 means +25% lapses for a 1% rise'],['basis.lapse_money_sens','Lapse response to guarantees','num',0,5]],
+ cap:[['settings.anw','Net worth','money',0,1e13,'On top of policy reserves'],['capital.eq_shock','Equity risk, one year','pct',1,80],['capital.lapse_shock','Lapse risk','pct',0,100],['capital.mort_shock','Mortality risk','pct',0,50],['capital.trend_shock','Longevity trend risk','pct',0,5],['capital.claims_vol','Non-life claims volatility','pct',0,60],['capital.tail_df','Tail thickness','num',3,200,'Lower means crises strike together more often']],
+ capx:[['capital.vol_shock','Volatility risk','pct',0,80],['capital.spread','Credit spread','pct',0,20],['capital.spread_shock','Credit spread risk','pct',0,150],['capital.expense_shock','Expense risk','pct',0,50],['capital.reserve_vol','Non-life reserve risk','pct',0,60],['capital.large_rate','Large claims a year','num',0,50],['capital.retention','Large claim retention','money',0,1e11],['capital.cat_rate','Catastrophes a year','num',0,20],['capital.cat_retention','Catastrophe retention','money',0,1e12],['capital.pandemic_rate','Pandemic chance a year','pct',0,20],['capital.pandemic_excess','Pandemic extra death rate','pct',0,5]],
+ mix:[['mix.equity','Equities','pct',0,100],['mix.credit','Corporate bonds','pct',0,100],['mix.gov','Government bonds','pct',0,100],['mix.cash','Cash','pct',0,100,'The four must add to 100%'],['mix.duration','Government bond term','yr',1,40]],
+ mixx:[['returns.equity','Extra return on equities','pct',-5,20,'Above cash'],['returns.credit','Extra return on credit','pct',-5,20,'After defaults'],['returns.term','Extra return for bond term','pct',-1,2,'For each year of rate sensitivity'],['settings.max_equity','Most in equities','pct',0,95],['settings.max_credit','Most in corporate bonds','pct',0,95]],
+ fc:[['plan.revenue','Premium this year','money',1,1e13],['plan.years','Years','int',1,40],['plan.growth','Premium growth','pct',-30,50],['plan.claims','Claims ratio','pct',0,200],['plan.expenses','Expense ratio','pct',0,150],['plan.reserve','Opening reserve','money',0,1e13],['plan.own_funds','Opening own funds','money',0,1e13],['plan.payout','Dividend payout','pct',0,100],['plan.target_ratio','Pay dividends above','pct',50,500,'Solvency ratio']],
+ fcx:[['plan.claims_vol','Claims volatility','pct',0,60],['plan.cycle','Bad years cluster','pct',0,95,'0% means every year is independent'],['plan.cat_rate','Catastrophe chance a year','pct',0,100],['plan.cat_size','Catastrophe size','pct',0,300,'Of premium'],['plan.tax','Tax rate','pct',0,60]],
+ pr:[['quote.product','Product','sel',[[0,'Term life'],[1,'Whole life'],[4,'Motor'],[5,'Health']]],['quote.policies','New policies','int',1,1e9],['quote.age','Age at start','int',18,85],['quote.term','Term in years','int',1,40],['quote.sum','Sum assured','money',0,1e10],['quote.premium','Yearly premium','money',.01,1e9],['quote.claims_ratio','Claims ratio','pct',0,300],['quote.acquisition','Cost to sell a policy','money',0,1e8],['quote.expense','Yearly cost per policy','money',0,1e8],['quote.lapse','Lapse rate','pct',0,90],['quote.target','Target margin','pct',-50,90]],
+ prx:[['quote.invest','Investment return','pct',-5,30],['quote.hurdle','Return shareholders want','pct',0,50],['quote.inflation','Expense inflation','pct',-2,30]],
+ ifrs:[['settings.adverse','Claims turn out worse by','pct',-50,200,'Applied to all future claims in year 1'],['settings.coc','Cost of holding risk','pct',0,30,'Sets the risk adjustment']],
+ ev:[['settings.tax','Tax on profits','pct',0,60],['settings.friction','Cost of locked-in capital','pct',0,20],['settings.coc','Cost of unhedgeable risk','pct',0,30]]};
+const HIT={val:LIFE,valx:LIFE,cap:['capital','reports','frontier','sens'],capx:['capital','reports','frontier'],mix:['capital','reports','frontier','sens','forecast'],mixx:['frontier','forecast'],fc:['forecast'],fcx:['forecast'],pr:['price'],prx:['price'],ifrs:['reports'],ev:['reports']};
+const get=p=>p.split('.').reduce((o,k)=>o[k],A),put=(p,v)=>{const k=p.split('.');A[k[0]][k[1]]=v};
+const unit={pct:'%',money:'$',yr:'years'};
+const show=(v,k)=>k==='pct'?String(+(v*100).toFixed(4)):k==='money'||k==='int'?N(v,v%1?2:0):String(v);
+function fields(g){return F[g].map(([p,l,k,a,b,n])=>{const id='i-'+g+'-'+p.replace('.','-');
+ return `<div class="f"><label for="${id}">${l}</label><div class="box">${k==='sel'?`<select id="${id}" data-p="${p}" data-g="${g}">${a.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`:`<input id="${id}" data-p="${p}" data-g="${g}" inputmode="decimal" autocomplete="off">${unit[k]?`<span class="u">${unit[k]}</span>`:''}`}</div>${n?`<small>${n}</small>`:''}</div>`}).join('')}
+const inputs=(title,g,x,xt)=>`<div class="inputs"><h3>${title}</h3>${fields(g)}${x?`<details><summary>${xt||'More assumptions'}</summary><div>${fields(x)}</div></details>`:''}</div>`;
+function fill(){document.querySelectorAll('[data-p]').forEach(i=>{if(i===document.activeElement&&i.tagName==='INPUT')return;const d=F[i.dataset.g].find(f=>f[0]===i.dataset.p);i.value=d[2]==='sel'?get(d[0]):show(get(d[0]),d[2])});
+ const life=A.quote.product<2;for(const[k,on]of[['age',life],['term',A.quote.product!==1],['sum',life],['claims_ratio',!life]]){const n=$('#i-pr-quote-'+k);if(n)n.closest('.f').hidden=!on}}
+function edited(i){const d=F[i.dataset.g].find(f=>f[0]===i.dataset.p),box=i.closest('.f');let v=d[2]==='sel'?+i.value:parseFloat(String(i.value).replace(/[,$%\s]/g,'').replace('−','-'));
+ const bad=!isFinite(v)||(d[2]!=='sel'&&(v<d[3]||v>d[4]));box.classList.toggle('err',bad);
+ let s=box.querySelector('.why');if(bad){if(!s){s=el('<small class="why bad"></small>');box.append(s)}s.textContent=`Enter ${N(d[3],d[3]%1?3:0)} to ${N(d[4],d[4]%1?3:0)}`;return}s?.remove();
+ if(d[2]==='pct')v=v/100;if(d[2]==='int'||d[2]==='id')v=Math.round(v);if(get(d[0])===v)return;put(d[0],v);store.set('params',A);if(LINK.includes(d[0])){linked=false;store.set('linked',false)}
+ touch(d[6]||HIT[i.dataset.g]);if(d[2]==='sel')fill()}
+let live,linked=store.get('linked')!==false;const LINK=['plan.revenue','plan.reserve','plan.own_funds'];
+function link(){if(!linked||!R.book||!R.capital)return;Object.assign(A.plan,{revenue:Math.max(1,Math.round(R.book.premium)),reserve:Math.round(R.book.reserve),own_funds:Math.max(0,Math.round(R.capital.own_funds))});fill()}
+function touch(list){if(list.includes('book')&&custom)list=list.filter(x=>x!=='book');list.forEach(s=>{stale.add(s);ver[s]=(ver[s]||0)+1});paint();
+ const only=['forecast','price'].filter(s=>stale.has(s));if(only.length&&R.info){clearTimeout(live);live=setTimeout(async()=>{for(const s of only)await stage(s).catch(e=>toast(e.message,1))},350)}}
+
+/* ---------- updates (desktop program only) ---------- */
+let upd=null,later=false;
+const post=(c,b='')=>fetch('/api/'+c,{method:'POST',headers:{'X-Prophet':'1'},body:b}).then(r=>r.json());
+async function updates(){if(!native)return;try{upd=await(await fetch('/api/update')).json();drawUpdate()}catch{}setTimeout(updates,['checking','downloading','testing'].includes(upd?.phase)?1000:30000)}
+function drawUpdate(){const u=upd,say={idle:'',checking:'Checking for updates',current:'You have the latest version',downloading:`Downloading ${esc(u.latest)}`,testing:`Testing ${esc(u.latest)} on this computer`,ready:`${esc(u.latest)} is installed. Restart to use it.`,failed:''}[u.phase];
+ $('#up').hidden=false;$('#up').innerHTML=`<b>Version ${esc(u.version)}</b>${say}${u.error?`<div class="err">${esc(u.error)}</div>`:''}${['idle','current','failed'].includes(u.phase)?'<button id="ucheck">Check for updates</button>':''}<label><input type="checkbox" id="uauto" ${u.auto?'checked':''}>Update automatically</label>`;
+ const c=$('#ucheck');if(c)c.onclick=async()=>{upd=await post('update-check');upd.phase='checking';drawUpdate();setTimeout(async function poll(){upd=await(await fetch('/api/update')).json();drawUpdate();if(['checking','downloading','testing'].includes(upd.phase))setTimeout(poll,700)},700)};
+ $('#uauto').onchange=async e=>{upd=await post('update-auto',String(e.target.checked));drawUpdate()};
+ const r=$('#ready'),show=u.phase==='ready'&&!later;if(show&&r.hidden){r.innerHTML=`<span><b>Prophet ${esc(u.latest)} is ready.</b> Restarting takes a few seconds and keeps your assumptions.</span><a href="${esc(u.page)}" target="_blank" rel="noopener" style="color:inherit">What changed</a><button class="btn go" id="unow">Restart now</button><button class="btn" id="ulater">Later</button>`;$('#unow').onclick=restart;$('#ulater').onclick=()=>{later=true;r.hidden=true}}r.hidden=!show}
+async function restart(){if(busy)return toast('Wait for the current run to finish, or stop it first.',1);const b=$('#unow');b.disabled=true;b.textContent='Restarting';const want=upd.latest;
+ try{const j=await post('restart');if(j.error)throw new Error(j.error)}catch(e){b.disabled=false;b.textContent='Restart now';return toast(e.message,1)}
+ for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,500));try{const u=await(await fetch('/api/update')).json();if(u.version===want){location.reload();return}}catch{}}
+ toast('Prophet did not come back. Close its window and start it again.',1)}
+
+/* ---------- running ---------- */
+const ver={};
+async function stage(s){const at=ver[s]||0,c=s==='book'?'generate':s;if(s==='book'&&custom){R.book=await call('csv',JSON.stringify({name:custom.name,params:A})+'\n'+custom.text)}else R[s]=await call(c);if((ver[s]||0)===at)stale.delete(s);paint();return R[s]}
+let stopping=false;
+async function run(all){if(busy)return;busy=true;stopping=false;$('#run').disabled=true;$('#stop').hidden=false;const t0=performance.now();let done=0;
+ if(!R.book)stale.add('book');if(stale.has('book'))LIFE.forEach(x=>stale.add(x));
+ const todo=STAGES.filter(([s])=>all||stale.has(s)||!R[s]);
+ try{for(const[s,label]of todo){if(stopping)throw new Error('Run stopped');$('#msg').innerHTML=`<b>${label}</b>, step ${++done} of ${todo.length}<div class="track"><i></i></div>`;await stage(s);if(s==='capital'&&linked){link();if(!todo.some(x=>x[0]==='forecast'))await stage('forecast')}}
+  R.took=performance.now()-t0;busy=false}
+ catch(e){busy=false;R.took=null;if(e.message==='Run stopped')toast('Stopped. Results so far are kept.');else toast(e.message,1)}
+ $('#run').disabled=false;$('#stop').hidden=true;paint()}
+async function stop(){stopping=true;if(native){fetch('/api/stop',{method:'POST',headers:{'X-Prophet':'1'}}).catch(()=>{})}else if(worker){worker.terminate();worker=null;const p=pending;pending=null;STAGES.forEach(([s])=>LIFE.includes(s)&&stale.add(s));stale.add('book');p?.no(new Error('Run stopped'))}}
+function status(){if(busy)return;const m=$('#msg');$('#run').textContent=stale.size&&R.value?'Update results':'Run everything';
+ if(!R.value)m.textContent='Ready';else if(stale.size)m.innerHTML='<b>Assumptions changed.</b> Faded results are out of date.';
+ else m.innerHTML=R.took?`<b>Up to date.</b> ${(c=>c>=1e9?N(c/1e9,1)+' billion':c>=1e6?N(c/1e6,1)+' million':N(c))(R.value.cashflows_valued)} policy-years valued. Run took ${N(R.took/1000,1)} seconds.`:'<b>Up to date.</b>'}
+
+/* ---------- charts (SVG) ---------- */
+const tip=$('#tip');
+function tips(root){root.querySelectorAll('[data-t]').forEach(n=>{n.onpointermove=e=>{tip.innerHTML=n.dataset.t;tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';tip.style.top=Math.max(8,Math.min(innerHeight-h-8,e.clientY-h-10))+'px'};n.onpointerleave=()=>tip.style.display='none'})}
+const T=(...l)=>`data-t="${esc(l.map(esc).join('<br>'))}"`;
+function ticks(a,b,n=5){if(!(b>a))b=a+1;const r=(b-a)/n,m=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].find(k=>k*m>=r)*m,o=[];for(let v=Math.ceil(a/s-1e-9)*s;v<=b+s*1e-9;v+=s)o.push(Math.abs(v)<s*1e-9?0:v);return o}
+function frame(id,{h=270,x,y,xf=N,yf=Mt,xt,yt,l=62,b=34,r=14,t=12,xticks}){const box=$(id);const w=Math.max(280,box.clientWidth||600);const X=v=>l+(v-x[0])/(x[1]-x[0])*(w-l-r),Y=v=>h-b-(v-y[0])/(y[1]-y[0])*(h-b-t);
+ let s='';for(const v of ticks(y[0],y[1]))s+=(yf(v)?`<line class="grd" x1="${l}" x2="${w-r}" y1="${Y(v)}" y2="${Y(v)}"/>`:'')+`<text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${yf(v)}</text>`;
+ for(const v of(xticks||ticks(x[0],x[1],Math.max(3,Math.floor(w/110)))))s+=`<text x="${X(v)}" y="${h-b+17}" text-anchor="middle">${xf(v)}</text>`;
+ if(y[0]<0&&y[1]>0)s+=`<line class="ax" x1="${l}" x2="${w-r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+ if(xt)s+=`<text x="${(l+w-r)/2}" y="${h-1}" text-anchor="middle">${xt}</text>`;if(yt)s+=`<text x="${l}" y="${t-1}">${yt}</text>`;
+ return{X,Y,w,h,l,r,b,t,s,end(q,label){box.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${esc(label)}">${this.s}${q}</svg>`;tips(box)}}}
+const legend=a=>`<div class="leg">${a.map(([c,n,ln])=>`<span><i class="${ln?'ln':''}" style="background:${c}"></i>${n}</span>`).join('')}</div>`;
+const bar=(x,y0,y1,w,c,t)=>{const top=Math.min(y0,y1),h=Math.max(1,Math.abs(y1-y0));return`<rect x="${x}" y="${top}" width="${Math.max(1,w)}" height="${h}" rx="${Math.min(3,w/3)}" fill="${c}" ${t||''}/>`};
+function hist(id,h,{lines=[],f=M,color,label,xt}){const n=h.bins.length,mx=Math.max(...h.bins),tot=h.bins.reduce((a,b)=>a+b,0);let lo=h.lo,hi=h.lo+n*h.w;lines.forEach(q=>{hi=Math.max(hi,q[0]*1.02);lo=Math.min(lo,q[0])});
+ const c=frame(id,{x:[lo,hi],y:[0,mx*1.28],yf:()=>'',l:12,xf:f===M?Mt:f,xt,h:290});let q='';h.bins.forEach((v,i)=>{const a=h.lo+i*h.w;q+=bar(c.X(a)+.5,c.Y(0),c.Y(v),c.X(a+h.w)-c.X(a)-1,color?color(a+h.w/2):'var(--s1)',T(`${f(a)} to ${f(a+h.w)}`,`${P(v/tot,2)} of scenarios`))});
+ const o=[...lines].sort((a,b)=>a[0]-b[0]);o.forEach(([v,name],i)=>{const y=c.t+8+(o.length-1-i)*17,x=c.X(v),right=x>c.w*.62;q+=`<line x1="${x}" x2="${x}" y1="${y+3}" y2="${c.h-c.b}" stroke="var(--ink)" stroke-width="1.5"/><text class="k" x="${x+(right?-6:6)}" y="${y+8}" text-anchor="${right?'end':'start'}">${name} ${f(v)}</text>`});c.end(q,label)}
+function hbars(id,rows,{f=M,label,color}){const box=$(id),w=Math.max(280,box.clientWidth||500),rh=30,h=rows.length*rh+6,lw=Math.min(210,w*.42);const mn=Math.min(0,...rows.map(r=>r[1])),mx=Math.max(0,...rows.map(r=>r[1])),pad=66,a=lw+(mn<0?pad:4),e=w-(mx>0?pad:6),X=v=>a+(v-mn)/((mx-mn)||1)*(e-a);let q='';
+ rows.forEach(([n,v,t],i)=>{const y=i*rh+4,c=color?color(v,n):'var(--s1)';q+=`<text x="${lw-6}" y="${y+16}" text-anchor="end" style="fill:var(--ink)">${esc(n)}</text><rect x="${Math.min(X(0),X(v))}" y="${y+3}" width="${Math.max(1.5,Math.abs(X(v)-X(0)))}" height="18" rx="3" fill="${c}" ${T(n,t||f(v))}/><text x="${v>=0?X(v)+6:X(v)-6}" y="${y+16}" text-anchor="${v>=0?'start':'end'}">${f(v)}</text>`});
+ q+=`<line class="ax" x1="${X(0)}" x2="${X(0)}" y1="0" y2="${h}"/>`;box.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${esc(label)}">${q}</svg>`;tips(box)}
+/* steps: [name, value, isTotal] */
+function waterfall(id,steps,label){const box=$(id),w=Math.max(280,box.clientWidth||600),rh=30,h=steps.length*rh+8,lw=Math.min(230,w*.4);let run=0;const seg=steps.map(([n,v,tot])=>{const a=tot?0:run,b=tot?v:run+v;run=b;return[n,a,b,tot,v]});
+ const mn=Math.min(0,...seg.map(s=>Math.min(s[1],s[2]))),mx=Math.max(...seg.map(s=>Math.max(s[1],s[2]))),X=v=>lw+8+(v-mn)/((mx-mn)||1)*(w-lw-84);let q='';
+ seg.forEach(([n,a,b,tot,v],i)=>{const y=i*rh+4;q+=`<text x="${lw}" y="${y+16}" text-anchor="end" class="${tot?'k':''}" style="fill:var(--ink)">${esc(n)}</text><rect x="${Math.min(X(a),X(b))}" y="${y+3}" width="${Math.max(1.5,Math.abs(X(b)-X(a)))}" height="18" rx="2" fill="${tot?'var(--ink2)':v>=0?'var(--s1)':'var(--s2)'}" ${T(n,M(v))}/><text x="${Math.max(X(a),X(b))+6}" y="${y+16}" class="${tot?'k':''}">${tot?M(v):(v>0?'+':'')+M(v)}</text>`;if(i<seg.length-1)q+=`<line class="ax" x1="${X(b)}" x2="${X(b)}" y1="${y+21}" y2="${y+rh+3}"/>`});
+ box.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${esc(label)}">${q}</svg>`;tips(box)}
+function fan(id,bands,{start,f=M,label,demo,h=330,line0}){const n=bands.length,p=start!=null?[Array(7).fill(start),...bands]:bands,o=start!=null?0:1;const top=Math.max(...p.map(b=>b[6]))*1.03,lo=Math.min(0,...p.map(b=>b[0]));const c=frame(id,{x:[o,n],y:[lo,top],yf:f===M?Mt:f,h,xt:'Year',xticks:ticks(o,n,Math.min(n,12)).filter(v=>v%1===0)});
+ const area=(a,b)=>p.map((r,i)=>`${i?'L':'M'}${c.X(i+o)},${c.Y(r[b])}`).join('')+[...p].reverse().map((r,i)=>`L${c.X(n-i)},${c.Y(r[a])}`).join('')+'Z';
+ let q=`<path d="${area(1,5)}" fill="var(--fan1)"/><path d="${area(2,4)}" fill="var(--fan2)"/>`;
+ if(demo)q+=demo.map(d=>`<path d="${d.map((v,i)=>`${i?'L':'M'}${c.X(i)},${c.Y(Math.min(top,v))}`).join('')}" fill="none" stroke="var(--ink)" stroke-opacity=".16"/>`).join('');
+ q+=`<path d="${p.map((r,i)=>`${i?'L':'M'}${c.X(i+o)},${c.Y(r[3])}`).join('')}" fill="none" stroke="var(--s1)" stroke-width="2.5"/>`;if(line0!=null)q+=`<line x1="${c.l}" x2="${c.w-c.r}" y1="${c.Y(line0)}" y2="${c.Y(line0)}" stroke="var(--s2)" stroke-width="2"/>`;
+ const sw=(c.w-c.l-c.r)/Math.max(1,n-o);p.forEach((r,i)=>q+=`<rect x="${c.X(i+o)-sw/2}" y="${c.t}" width="${sw}" height="${c.h-c.b-c.t}" fill="transparent" ${T('Year '+(i+o),'Best 5%: above '+f(r[5]),'Middle: '+f(r[3]),'Worst 5%: below '+f(r[1]),'Worst 1%: below '+f(r[0]))}/>`);c.end(q,label)}
+const FANLEG=()=>legend([['var(--s1)','Middle outcome',1],['var(--fan2)','Half of all futures'],['var(--fan1)','9 in 10 futures']]);
+
+/* ---------- views ---------- */
+const V={};
+const fig=(n,v,s,c)=>`<div class="fig"><span>${n}</span><b class="${c||''}">${v}</b>${s?`<small>${s}</small>`:''}</div>`;
+const pane=(t,p,id,c='',extra='')=>`<section class="pane ${c}"><div class="top"><h3>${t}</h3>${extra}</div>${p?`<p>${p}</p>`:''}<div id="${id}"></div></section>`;
+const table=(h,rows,left=[0],cls='')=>`<div class="scroll"><table class="${cls}"><thead><tr>${h.map((x,i)=>`<th class="${left.includes(i)?'l':''}">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="${r.sum?'sum':''}">${r.map((x,i)=>`<td class="${left.includes(i)?'l':''}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const sum=r=>{r.sum=1;return r};
+const solvTone=r=>r>=1.5?'good':r>=1?'warn':'bad';
+const head=(t,p)=>`<div class="head"><h2>${t}</h2><p>${p}</p></div>`;
+V.over={n:'Overview',need:['value','capital','forecast','reports'],html:`<div id="o-lead" class="lead"></div><div class="figs" id="o-figs"></div><div class="grid">${pane('Own funds across simulated futures','','o-fan','t')}${pane('What drives the worst years','How far each risk has moved, on average, in the worst 1 in 200 outcomes. Measured in standard deviations.','o-drv','n')}${pane('The likeliest way to run out of capital','','o-rev','w')}</div>`,
+ draw(){const c=R.capital,v=R.value,f=R.forecast,e=R.reports.ev;
+ $('#o-lead').textContent=c.ratio>=1?`Own funds cover a 1‑in‑200 year ${N(c.ratio,1)} times over.`:`Own funds fall short of a 1‑in‑200 year by ${M(c.var-c.own_funds)}.`;
+ $('#o-figs').innerHTML=fig('Own funds',M(c.own_funds),'Assets less liabilities')+fig('Capital needed',M(c.var),'99.5% loss over one year')+fig('Solvency ratio',P(c.ratio,0),'',solvTone(c.ratio))+fig('Life liabilities',M(v.mean),`Simulation error ±${M(1.96*v.se)}`)+fig('Embedded value',M(e.ev),M(e.vif)+' from policies in force');
+ $('#o-fan').innerHTML=FANLEG()+'<div id="o-fan2"></div>';fan('#o-fan2',f.own,{start:f.start,demo:f.demo,label:'Fan chart of own funds by year'});
+ hbars('#o-drv',c.drivers.map(d=>[d.name,d.z]),{f:x=>(x<0?'−':'')+N(Math.abs(x),1),label:'Average risk moves in the worst outcomes',color:v=>v>=0?'var(--s1)':'var(--s2)'});reverse('#o-rev')}};
+function reverse(id){const r=R.capital.reverse;if(!r.found){$(id).innerHTML='<p>No simulated year used up all own funds without a catastrophe. The capital position survives every one of them.</p>';return}
+ const m=r.moves.map(([n,v,u])=>[n,v,u]).filter(x=>x[0]);const s=(v,u)=>(v>0?'+':'−')+N(Math.abs(v),u==='% a year'?2:0)+(u==='bp'?' bp':u);
+ $(id).innerHTML=`<p>Of the simulated years that lose more than ${M(R.capital.own_funds)}, this one needs the least extreme moves. It loses ${M(r.loss)} without any catastrophe.</p>`+`<div class="moves">${m.map(x=>`<div><span>${x[0]}</span><b>${s(x[1],x[2])}</b></div>`).join('')}</div>`}
+V.port={n:'Portfolio',need:['book'],html:head('Portfolio','Generate a realistic book of business, or load your own policies.')+`<div class="two"><div><div class="inputs"><h3>Your data</h3><div class="drop" id="drop"><p>Drop a CSV file here</p><button class="btn small" id="pick" style="margin-top:8px">Choose file</button><input type="file" id="file" accept=".csv,.txt,.tsv" hidden></div><small style="color:var(--ink2);font-size:13px;line-height:1.45">Needs product and premium. Also reads policy_id, claim, reserve, status, age, term, sum_assured, fund_value and guarantee. <button id="tmpl" style="border:0;background:none;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer">Download a template</button></small></div><div style="height:22px"></div>${inputs('Synthetic portfolio','port')}<button class="btn" id="regen" style="margin-top:12px;width:100%">Generate portfolio</button></div><div><div class="figs" id="p-figs"></div><div class="grid">${pane('Premium by product','','p-mix')}${pane('Data checks','','p-chk')}${pane('Policies','First 100 rows','p-tab','w')}</div></div></div>`,
+ draw(){const b=R.book;$('#p-figs').innerHTML=fig('Policies projected',N(b.policies),esc(b.source))+fig('Yearly premium',M(b.premium))+fig('Reserves',M(b.reserve))+fig('Unit funds',M(b.fund))+fig('Model cells',N(b.cells),'Policies alike in age and term, merged');
+ hbars('#p-mix',b.lines.filter(l=>l.policies).map(l=>[l.name,l.premium,`${M(l.premium)} from ${N(l.policies)} policies`]),{label:'Premium by product'});
+ $('#p-chk').innerHTML=table(['Check','Rows',''],b.checks.map(c=>[esc(c.name),`<span class="${c.count&&c.tone!=='info'?c.tone:''}">${N(c.count)}</span>`,`<span style="color:var(--ink2)">${esc(c.detail)}</span>`]),[0,2]);$('#p-chk').querySelectorAll('td:last-child,td:first-child').forEach(t=>t.classList.add('wrap'));
+ $('#p-tab').innerHTML=table(['Policy','Product','Age','Term','Premium','Sum or income','Fund','Guarantee','Reserve','Claim','Status'],b.preview.map(p=>[esc(p.id),p.product,p.age,p.term,...[p.premium,p.sum,p.fund,p.guarantee,p.reserve,p.claim].map(x=>x?'$'+N(x):'–'),p.status]),[0,1,10])}};
+V.val={n:'Valuation',need:['value'],html:head('Valuation','What the life policies are worth today, averaged over thousands of market and mortality scenarios.')+`<div class="two">${inputs('Assumptions','val','valx','Market and behaviour')}<div><div class="figs" id="v-figs"></div><div class="grid">${pane('Range of outcomes','Present value of all future payments less premiums and charges, one count per scenario.','v-hist','w')}${pane('Value by product','Guarantee cost is what a single best-estimate forecast would miss.','v-tab','w')}${pane('Is the market model fair?','Every simulated asset must average its true price. Errors should stay inside about 2 to 3 standard errors.','v-mart','w')}</div></div></div>`,
+ draw(){const v=R.value;$('#v-figs').innerHTML=fig('Life liabilities',M(v.mean),`±${M(1.96*v.se)} simulation error`)+fig('Best estimate only',M(v.central),'One average future')+fig('Cost of guarantees',M(v.mean-v.central),'Difference between the two')+fig('Scenarios',N(v.paths),`${v.horizon} years each`);
+ hist('#v-hist',v.hist,{lines:[[v.mean,'Average'],[v.p99,'Worst 1%']],label:'Distribution of liability value'});
+ $('#v-tab').innerHTML=table(['Product','Policies','Reserve held','Best estimate','Guarantee cost','Value','Error ±'],[...v.lines.map(l=>[l.name,N(l.policies),M(l.reserve),M(l.central),M(l.mean-l.central),M(l.mean),M(1.96*l.se)]),sum(['Total',N(v.lines.reduce((a,l)=>a+l.policies,0)),M(v.reserve),M(v.central),M(v.mean-v.central),M(v.mean),M(1.96*v.se)])])+'<p style="font-size:13.5px;color:var(--ink2);margin-top:10px">A negative value means future income is worth more than future payments. Unit funds are matched by their own assets and left out.</p>';
+ const z=(a,s)=>s>1e-12?`${P(a,3)} <span style="color:var(--ink2)">(${N(Math.abs(a/s),1)} SE)</span>`:'exact';
+ $('#v-mart').innerHTML=table(['Year','Discount factor','Bond fund','Equity'],v.martingale.map(m=>[m.t,z(m.df,m.df_se),m.eq_on?z(m.bond,m.bond_se):'–',m.eq_on?z(m.eq,m.eq_se):'–']))}};
+V.cap={n:'Capital',need:['capital'],html:head('Capital','How much the company could lose in one year, across every risk at once.')+`<div class="two">${inputs('Risk assumptions','cap','capx')}<div><div class="figs" id="c-figs"></div><div class="grid">${pane('One-year losses','','c-hist','w')}${pane('Where the capital goes','Each risk alone at 99.5%, then the saving because they rarely strike together.','c-wf','w')}${pane('How bad, how often','Loss expected to be exceeded once in this many years.','c-ret')}${pane('Shortcut against brute force','The capital run uses a fitted shortcut for liabilities. Each dot compares it with a full simulation inside a simulation.','c-nest')}${pane('The likeliest way to run out of capital','','c-rev','w')}</div></div></div>`,
+ draw(){const c=R.capital;$('#c-figs').innerHTML=fig('Capital needed',M(c.var),`95% sure it is ${M(c.var_lo)} to ${M(c.var_hi)}`)+fig('Average beyond that',M(c.tvar),'Mean of the worst 0.5%')+fig('Solvency ratio',P(c.ratio,0),`Own funds ${M(c.own_funds)}`,solvTone(c.ratio))+fig('Chance of ruin in a year',c.breach?P(c.breach,3):`Under ${P(3/c.outer,4)}`,c.breach?`1 in ${N(1/c.breach)}`:'None seen')+fig('Simulated years',N(c.outer));
+ $('#c-hist').innerHTML=legend([['var(--s1)','Gain or ordinary loss'],['var(--s2)','Worst 0.5% of years']])+'<div id="c-h2"></div>';
+ hist('#c-h2',c.hist,{lines:[[c.var,'Capital needed'],...(c.own_funds<c.hist.lo+c.hist.w*c.hist.bins.length*1.6?[[c.own_funds,'Own funds']]:[])],color:x=>x>=c.var?'var(--s2)':'var(--s1)',label:'Distribution of one-year losses',xt:'Loss (negative is a gain)'});
+ waterfall('#c-wf',[...c.solo.map(s=>[s.name,s.var]),['Diversification',c.diversification],['Capital needed',c.var,1]],'Capital by risk');
+ {const p=c.curve,L=Math.log10,q0=frame('#c-ret',{x:[L(p[0][0]),L(p.at(-1)[0])],y:[Math.min(0,p[0][1]),Math.max(p.at(-1)[1],c.own_funds)*1.08],xf:v=>N(10**v),xticks:p.filter((_,i)=>i%3===0).map(a=>L(a[0])),xt:'Years'});let q=`<line x1="${q0.l}" x2="${q0.w-q0.r}" y1="${q0.Y(c.own_funds)}" y2="${q0.Y(c.own_funds)}" stroke="var(--ink2)" stroke-dasharray="5 4"/><text class="k" x="${q0.l+6}" y="${q0.Y(c.own_funds)-6}">Own funds</text><path d="${p.map((a,i)=>`${i?'L':'M'}${q0.X(L(a[0]))},${q0.Y(a[1])}`).join('')}" fill="none" stroke="var(--s1)" stroke-width="2.5"/>`;p.forEach(a=>q+=`<circle cx="${q0.X(L(a[0]))}" cy="${q0.Y(a[1])}" r="5" fill="var(--s1)" stroke="var(--surface)" stroke-width="2" ${T(`1 in ${N(a[0])} years`,M(a[1]))}/>`);q0.end(q,'Loss by return period')}
+ {const n=c.nested.points,a=n.flatMap(p=>[p.proxy,p.nested]),lo=Math.min(...a),hi=Math.max(...a),d=(hi-lo)*.06||1,q0=frame('#c-nest',{x:[lo-d,hi+d],y:[lo-d,hi+d],xf:Mt,xt:'Full simulation: change in liabilities',yt:'Shortcut'});let q=`<line x1="${q0.X(lo-d)}" y1="${q0.Y(lo-d)}" x2="${q0.X(hi+d)}" y2="${q0.Y(hi+d)}" stroke="var(--line2)"/>`;n.forEach(p=>q+=`<circle cx="${q0.X(p.nested)}" cy="${q0.Y(p.proxy)}" r="5" fill="var(--s1)" stroke="var(--surface)" stroke-width="2" ${T('Full: '+M(p.nested)+' ±'+M(1.96*p.se),'Shortcut: '+M(p.proxy))}/>`);q0.end(q,'Shortcut against full nested simulation');$('#c-nest').append(el(`<p style="font-size:13.5px;color:var(--ink2);margin-top:8px">Agreement (R²) ${N(c.nested.r2,5)}. Typical gap ${M(c.nested.rmse)}, largest ${M(c.nested.worst)}.</p>`))}
+ reverse('#c-rev')}};
+V.mix={n:'Asset mix',need:['frontier','capital'],html:head('Asset mix','Every mix below is revalued on the same simulated years, against your own liabilities.')+`<div class="two">${inputs('Current mix','mix','mixx','Returns and limits')}<div><div class="grid">${pane('Return against capital','','m-sc','w')}${pane('Alternatives','','m-tab','w')}</div></div></div>`,
+ draw(){const f=R.frontier,c=f.cloud;const xs=c.map(a=>a[0]).concat(f.current.scr),ys=c.map(a=>a[1]).concat(f.current.ret);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ $('#m-sc').innerHTML=`<p style="color:var(--ink2);font-size:13.5px">${N(f.mixes)} mixes, each on ${N(f.scenarios)} scenarios. Higher is more return, further left is less capital.</p>`+legend([['var(--line2)','All mixes'],['var(--s1)','Best return for the capital',1],['var(--s2)','Current mix']])+'<div id="m-s2"></div>';
+ const q0=frame('#m-s2',{x:[x0*.95,x1*1.03],y:[Math.min(0,y0),y1*1.06],xf:Mt,yf:v=>P(v,1),h:380,xt:'Capital needed',yt:'Expected return above cash'});const d=a=>[`Equities ${P(a.equity,0)}, corporate ${P(a.credit,0)}, government ${P(a.gov,0)}`,`Bond term ${a.duration} years`,`Return ${P(a.ret,2)}, capital ${M(a.scr)}`];
+ let q=c.map(a=>`<circle cx="${q0.X(a[0])}" cy="${q0.Y(a[1])}" r="2.6" fill="var(--line2)" fill-opacity=".6" ${T(...d({scr:a[0],ret:a[1],equity:a[2],credit:a[3],gov:.95-a[2]-a[3],duration:a[4]}))}/>`).join('');
+ q+=`<path d="${f.frontier.map((a,i)=>`${i?'L':'M'}${q0.X(a.scr)},${q0.Y(a.ret)}`).join('')}" fill="none" stroke="var(--s1)" stroke-width="2.5"/>`;const cx=q0.X(f.current.scr),cy=q0.Y(f.current.ret);
+ q+=`<circle cx="${cx}" cy="${cy}" r="8" fill="var(--s2)" stroke="var(--surface)" stroke-width="2" ${T('Current mix',...d(f.current))}/><text class="k" x="${cx+13}" y="${cy+4}">Current</text>`;q0.end(q,'Return against capital for every asset mix');
+ const rows=[['Current mix','current'],['More return, no more capital','same_risk'],['Same return, least capital','same_return'],['Most return per unit of capital','efficient'],['Least capital','safest']];
+ $('#m-tab').innerHTML=table(['','Equities','Corporate','Government','Bond term','Return','Capital','Solvency',''],rows.map(([n,k])=>{const a=f[k];return[n,P(a.equity,0),P(a.credit,0),P(a.gov,0),a.duration+' yr',P(a.ret,2),M(a.scr),P(a.ratio,0),k==='current'?'':`<button class="btn small" data-use="${k}">Use this mix</button>`]}))+'<p style="font-size:13.5px;color:var(--ink2);margin-top:10px">A model result, not investment advice. It depends on the return assumptions on the left and on a single-factor view of interest rates.</p>';
+ $('#m-tab').querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{const a=f[b.dataset.use];for(const k of['equity','credit','gov','cash','duration'])A.mix[k]=+a[k].toFixed(4);store.set('params',A);fill();touch(HIT.mix);toast('Mix updated. Choose Update results to rerun capital.')})}};
+V.fc={n:'Forecast',need:['forecast'],html:head('Forecast','The whole company, year by year. This page updates as you type.')+`<div class="two">${`<div>${inputs('Business plan','fc','fcx','Shocks and tax')}<button class="btn" id="link" style="margin-top:14px;width:100%">Use portfolio figures</button><small id="linked" style="display:block;font-size:12.5px;color:var(--ink2);margin-top:6px"></small></div>`}<div><div class="figs" id="f-figs"></div><div class="grid">${pane('Own funds','','f-own','w')}${pane('Yearly profit after tax','','f-net')}${pane('Chance of trouble by year','','f-ruin')}${pane('Average year by year','Averages over the futures where the company survives.','f-tab','w')}</div></div></div>`,
+ draw(){$('#linked').textContent=linked?'Premium, reserve and own funds follow the portfolio.':'Premium, reserve and own funds are your own entries.';const f=R.forecast,r=f.rows,z=r.at(-1),o=f.own.at(-1);$('#f-figs').innerHTML=fig(`Own funds in year ${r.length}`,M(o[3]),`9 in 10 land between ${M(o[1])} and ${M(o[5])}`)+fig('Chance of ruin',P(z.ruin,2),`Within ${r.length} years`,z.ruin<.01?'good':z.ruin<.05?'warn':'bad')+fig('Falls below required capital',P(z.below,1),'At least once')+fig('Dividends, present value',M(f.pv_dividends),'Average')+fig('Futures simulated',N(f.paths));
+ $('#f-own').innerHTML=FANLEG()+'<div id="f-o2"></div>';fan('#f-o2',f.own,{start:f.start,demo:f.demo,label:'Own funds by year'});$('#f-net').innerHTML=FANLEG()+'<div id="f-n2"></div>';fan('#f-n2',f.net,{h:270,label:'Profit by year'});
+ $('#f-ruin').innerHTML=legend([['var(--s2)','Below required capital at least once',1],['var(--s1)','Ruined',1]])+'<div id="f-r2"></div>';const n=r.length,mx=Math.max(.001,...r.map(a=>a.below)),c=frame('#f-r2',{x:[1,Math.max(2,n)],y:[0,mx*1.1],yf:v=>P(v,mx<.02?2:mx<.1?1:0),xt:'Year',xticks:ticks(1,n,8).filter(v=>v%1===0)});let q='';for(const[k,col]of[['below','var(--s2)'],['ruin','var(--s1)']])q+=`<path d="${r.map((a,i)=>`${i?'L':'M'}${c.X(i+1)},${c.Y(a[k])}`).join('')}" fill="none" stroke="${col}" stroke-width="2.5"/>`;const sw=(c.w-c.l-c.r)/Math.max(1,n-1);r.forEach((a,i)=>q+=`<rect x="${c.X(i+1)-sw/2}" y="${c.t}" width="${sw}" height="${c.h-c.b-c.t}" fill="transparent" ${T('Year '+(i+1),'Below required capital: '+P(a.below,2),'Ruined: '+P(a.ruin,2))}/>`);c.end(q,'Probability of ruin by year');
+ $('#f-tab').innerHTML=table(['Year','Premium','Claims','Expenses','Investment','Profit after tax','Dividend','Own funds, middle'],r.map((a,i)=>[i+1,...['revenue','claims','expenses','investment','net','dividend'].map(k=>M(a[k])),M(f.own[i][3])]))}};
+V.pr={n:'Pricing',need:['price'],html:head('Pricing','Test a new product before selling it. This page updates as you type.')+`<div class="two">${inputs('Product','pr','prx')}<div><div class="figs" id="q-figs"></div><div class="grid">${pane('Profit by year','','q-sig','w')}${pane('Range of total profit','Claims, lapses, expenses and returns all vary.','q-hist')}${pane('Margin if claims and lapses change','Claims across, lapses down. 100% is your assumption.','q-heat')}${pane('Year by year','','q-tab','w')}</div></div></div>`,
+ draw(){const p=R.price,y=p.years,s=p.sim;$('#q-figs').innerHTML=fig('Value to shareholders',M(p.npv),`At a ${P(A.quote.hurdle)} hurdle`,p.npv>=0?'good':'bad')+fig('Margin',P(p.margin),'Of premium value')+fig('Return on investment',p.irr==null?'–':P(p.irr))+fig('Pays back',p.break_even?`Year ${p.break_even}`:'Never')+fig('Chance of a loss',P(s.loss),`${N(s.n)} simulations`)+fig(`Premium for ${P(A.quote.target,0)} margin`,p.premium_target==null?'–':'$'+N(p.premium_target,2),p.premium_zero==null?'':`Break-even $${N(p.premium_zero,2)}`);
+ $('#q-sig').innerHTML=legend([['var(--s1)','Profit in the year'],['var(--s2)','Running total',1]])+'<div id="q-s2"></div>';const v=[p.initial,...y.map(a=>a.profit)],cu=[p.initial,...y.map(a=>a.cumulative)],a=[...v,...cu,0],lo=Math.min(...a),hi=Math.max(...a),d=(hi-lo)*.05,n=y.length,c=frame('#q-s2',{x:[-.6,n+.6],y:[lo-d,hi+d],xt:'Year',h:290,xticks:ticks(0,n,10).filter(x=>x%1===0)}),bw=Math.min(24,(c.w-c.l-c.r)/(n+1)*.62);let q='';v.forEach((x,i)=>q+=bar(c.X(i)-bw/2,c.Y(0),c.Y(x),bw,'var(--s1)',T(i?`Year ${i}`:'At sale',`Profit ${M(x)}`,`Running total ${M(cu[i])}`)));q+=`<path d="${cu.map((x,i)=>`${i?'L':'M'}${c.X(i)},${c.Y(x)}`).join('')}" fill="none" stroke="var(--s2)" stroke-width="2.5" pointer-events="none"/>`;c.end(q,'Profit by year');
+ hist('#q-hist',s,{lines:[[s.p50,'Middle'],...(s.lo<0?[[0,'Break even']]:[])],color:x=>x<0?'var(--s2)':'var(--s1)',label:'Distribution of profit'});
+ const g=p.grid,m=Math.max(...g.flat().map(Math.abs),.01),dark=document.documentElement.dataset.theme==='dark',mix=(x)=>{const t=Math.min(1,Math.abs(x)/m)*.62;return`color-mix(in oklab, ${x>=0?'#338ced':'#f47230'} ${t*100}%, #eef2f2)`};
+ $('#q-heat').innerHTML=`<table class="heat"><tr><th></th>${[70,80,90,100,110,120,130].map(x=>`<th>${x}%</th>`).join('')}</tr>${g.map((r,i)=>`<tr><th>${[50,75,100,125,150,200][i]}%</th>${r.map((x,j)=>`<td style="background:${mix(x)};${i===2&&j===3?'outline:2px solid var(--ink);outline-offset:-2px;font-weight:600':''}">${P(x,0)}</td>`).join('')}</tr>`).join('')}</table>`;
+ $('#q-tab').innerHTML=table(['Year','In force','Premium','Claims','Expenses','Surrenders','Reserve','Profit','Running total'],y.map((a,i)=>[i+1,N(a.inforce),...['premium','claims','expense','surrender','reserve','profit','cumulative'].map(k=>M(a[k]))]))}};
+V.ifrs={n:'IFRS 17',need:['reports'],html:head('IFRS 17','Contract groups measured from the same cash flows as the valuation. Reserves held stand in for fair value at transition.')+`<div class="two">${inputs('Assumptions','ifrs')}<div><div class="figs" id="i-figs"></div><div class="grid">${pane('Service margin, year 1','','i-wf')}${pane('Service margin still to earn','At the end of each year.','i-run')}${pane('Contract groups','','i-grp','w')}${pane('Short-term contracts','Premium allocation approach. Loss ratios blend your own claims with the standard, weighted by credibility.','i-paa','w')}${pane('Insurance service result','','i-res','w')}</div></div></div>`,
+ draw(){const f=R.reports.ifrs,g=f.groups,y=f.years,r=f.roll,S=k=>g.reduce((a,x)=>a+x[k],0),paa=f.paa.reduce((a,x)=>[a[0]+x.revenue,a[1]+x.result],[0,0]);
+ $('#i-figs').innerHTML=fig('Service margin (CSM)',M(S('csm')),'Unearned profit')+fig('Risk adjustment',M(f.ra))+fig('Losses on onerous groups',M(S('loss')+r[0].loss),'Recognised at once',S('loss')+r[0].loss>0?'warn':'')+fig('Revenue, year 1',M(y[0].revenue+paa[0]))+fig('Service result, year 1',M(y[0].result+paa[1]),'',y[0].result+paa[1]>=0?'good':'bad');
+ waterfall('#i-wf',[['Opening',r[0].open,1],['Interest',r[0].interest],['Claims change',r[0].change],['Earned in the year',r[0].release],['Closing',r[0].close,1]],'Service margin movement');
+ {const v=r.map(a=>a.close),n=v.length,c=frame('#i-run',{x:[.4,n+.6],y:[0,Math.max(...v,1)*1.06],xt:'Year',xticks:ticks(1,n,8).filter(x=>x%1===0),h:250}),bw=(c.w-c.l-c.r)/n-2;let q='';v.forEach((x,i)=>q+=bar(c.X(i+1)-bw/2,c.Y(0),c.Y(x),bw,'var(--s1)',T('Year '+(i+1),M(x)+' still to earn',M(-r[i].release)+' earned in the year')));c.end(q,'Service margin run-off')}
+ $('#i-grp').innerHTML=table(['Product','Group','Model','Policies','Reserve','Best estimate','Risk adjustment','Service margin','Loss'],[...g.map(x=>[x.product,x.class==='Onerous'?'<span class="bad">Onerous</span>':x.class,x.model,N(x.policies),M(x.reserve),M(x.bel),M(x.ra),M(x.csm),x.loss?M(x.loss):'–']),sum(['Total','','',N(S('policies')),M(S('reserve')),M(S('bel')),M(S('ra')),M(S('csm')),M(S('loss'))])],[0,1,2]);
+ $('#i-paa').innerHTML=f.paa.length?table(['Product','Revenue','Claims','Expenses','Result','Combined ratio','Credibility','Risk adjustment','Loss'],f.paa.map(x=>[x.product,M(x.revenue),M(x.claims),M(x.expenses),M(x.result),P(x.combined),P(x.credibility,0),M(x.ra),x.loss?M(x.loss):'–'])):'<p>No motor or health policies in this portfolio.</p>';
+ $('#i-res').innerHTML=table(['Year','Revenue','Service expenses','Margin earned','Risk release','Service result'],y.slice(0,20).map((a,i)=>[i+1,M(a.revenue),M(a.expense),M(a.csm),M(a.ra),M(a.result)]))}};
+V.ev={n:'Embedded value',need:['reports','sens'],html:head('Embedded value','What the business already written is worth to shareholders, after paying for its risks.')+`<div class="two">${inputs('Assumptions','ev')}<div><div class="figs" id="e-figs"></div><div class="grid">${pane('From net worth to embedded value','','e-wf','w')}${pane('What would move it','Change in own funds before tax. Assets and liabilities are both revalued on the same scenarios.','e-tor','t')}${pane('Value by product','After tax and guarantees.','e-by','n')}${pane('Sensitivity detail','','e-tab','w')}</div></div></div>`,
+ draw(){const e=R.reports.ev,s=R.sens.rows;$('#e-figs').innerHTML=fig('Embedded value',M(e.ev))+fig('Value of policies in force',M(e.vif),'',e.vif>=0?'good':'bad')+fig('Per policy','$'+N(e.per_policy))+fig('Capital tied up for',N(e.run_years,1)+' years','Average');
+ waterfall('#e-wf',[['Net worth',e.anw,1],['Future profits after tax',e.pvfp],['Cost of guarantees',-e.tvog],['Cost of locked-in capital',-e.friction],['Cost of unhedgeable risk',-e.nonhedge],['Embedded value',e.ev,1]],'Embedded value bridge');
+ hbars('#e-tor',[...s].sort((a,b)=>Math.abs(b.own_funds)-Math.abs(a.own_funds)).map(x=>[x.name,x.own_funds]),{label:'Sensitivities',color:v=>v>=0?'var(--s1)':'var(--s2)'});hbars('#e-by',e.by_product.map(x=>[x.name,x.value]),{label:'Value by product',color:v=>v>=0?'var(--s1)':'var(--s2)'});
+ $('#e-tab').innerHTML=table(['Change','Assets','Liabilities','Own funds'],s.map(x=>[x.name,M(x.assets),M(x.liabilities),`<span class="${x.own_funds<0?'bad':'good'}">${M(x.own_funds)}</span>`]))}};
+V.chk={n:'Checks',need:['verify','capital'],html:head('Checks','The engine is tested here against answers that can be worked out without simulation, using your current assumptions.')+`<div class="figs" id="k-figs"></div><section class="pane w"><div id="k-tab"></div></section>`,
+ draw(){const v=R.verify,c=R.capital;$('#k-figs').innerHTML=fig('Checks passed',`${v.passed} of ${v.total}`,'',v.passed===v.total?'good':'bad')+fig('Scenarios per check',N(v.paths))+fig('Shortcut against brute force',N(c.nested.r2,5),`R² over ${c.nested.points.length} stressed states`)+fig('Outside the fitted range',P(c.clipped,2),'Of simulated years');
+ $('#k-tab').innerHTML=table(['Check','How','Exact answer','Simulated','Gap','Result'],v.rows.map(r=>{const d=r.unit==='money'?x=>M(x):x=>N(x,Math.abs(x)>=100?2:5);return[r.name,`<span style="white-space:normal;color:var(--ink2)">${esc(r.detail)}</span>`,d(r.exact),d(r.got),r.se?`${N(Math.abs(r.z),1)} SE`:'None',r.pass?'<span class="good">✓ Pass</span>':'<span class="bad">✕ Fail</span>']}),[0,1])+'<p style="font-size:13.5px;color:var(--ink2);margin-top:12px;max-width:80ch">SE is the standard error, the normal wobble of a simulation. A check fails beyond 3.3 SE, which a correct engine does about once in 1,000 tries. If one fails, change the seed and see whether it repeats.</p>'}};
+const ORDER=['over','port','val','cap','mix','fc','pr','ifrs','ev','chk'];let cur='over';
+function build(){$('#nav').innerHTML=ORDER.map(k=>`${k==='chk'?'<hr>':''}<button data-v="${k}">${V[k].n}</button>`).join('');$('#main').innerHTML=ORDER.map(k=>`<div class="view" id="view-${k}">${V[k].html}</div>`).join('');
+ $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
+ document.addEventListener('change',e=>{if(e.target.dataset?.p){edited(e.target);if(!e.target.closest('.f').classList.contains('err'))fill()}});document.addEventListener('input',e=>{if(e.target.dataset?.p&&['fc','fcx','pr','prx'].includes(e.target.dataset.g))edited(e.target)});
+ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.p)e.target.blur()});
+ $('#pick').onclick=()=>$('#file').click();$('#file').onchange=e=>{load(e.target.files[0]);e.target.value=''};const d=$('#drop');['dragenter','dragover'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over')}));['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over')}));d.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+ $('#link').onclick=()=>{linked=true;store.set('linked',true);link();touch(['forecast'])};$('#regen').onclick=()=>{if(busy)return toast('Wait for the current run to finish, or stop it first.',1);custom=null;stale.add('book');run()};$('#tmpl').onclick=()=>save('prophet-template.csv','policy_id,product,age,term,premium,sum_assured,fund_value,guarantee,claim,reserve,status\nP-1001,Term life,42,20,1240,350000,,,0,1800,Active\nP-1002,Whole life,55,,3480,120000,,,0,42000,Active\nP-1003,Annuity,70,,,9600,,,0,118000,Active\nP-1004,Unit-linked,50,10,,,45000,42000,0,540,Active\nP-1005,Motor,38,,740,,,,1100,400,Claimed\nP-1006,Health,46,,2860,,,,920,860,Active\n'.replace('Annuity,70,,,','Annuity,70,,0,').replace('50,10,,,','50,10,0,,'))}
+function go(k){cur=k;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='view-'+k));document.querySelectorAll('[data-v]').forEach(b=>b.dataset.v===k?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0);try{history.replaceState(null,'','#'+k)}catch{}paint()}
+function paint(){status();if(!A)return;const v=V[cur],ok=v.need.every(s=>R[s]),old=v.need.some(s=>stale.has(s));const root=$('#view-'+cur),area=root.querySelector('.two>:last-child')||root;
+ const f=[...root.querySelectorAll('.figs,.grid,.lead,.head+.figs~section')];f.forEach(n=>{n.hidden=!ok;n.style.display=ok?'':'none';n.classList.toggle('stale',ok&&old)});let e=root.querySelector('.empty');if(!ok){if(!e){e=el('<p class="empty"></p>');area.append(e)}e.textContent=busy?'Results appear here as each step finishes.':'Nothing to show yet. Choose Run everything.'}else{e?.remove();try{v.draw()}catch(x){console.error(x)}}}
+function load(f){if(!f)return;if(busy){toast('Wait for the current run to finish, or stop it first.',1);return}const r=new FileReader();r.onerror=()=>toast('The file could not be read.',1);r.onload=async()=>{const was=custom;custom={name:f.name,text:r.result};try{await stage('book');LIFE.forEach(s=>stale.add(s));toast(`${N(R.book.rows)} policies loaded from ${f.name}`);
+ const l=R.book.lines,res=l.reduce((a,x)=>a+x.reserve,0);paint();run()}catch(e){custom=was;toast(e.message,1)}};r.readAsText(f)}
+function save(n,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:n.endsWith('csv')?'text/csv':'application/json'}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+$('#run').onclick=()=>run(!stale.size||!R.value);$('#stop').onclick=stop;
+$('#save').onclick=()=>{const{info,took,...r}=R;save('prophet-results.json',JSON.stringify({exported:new Date().toISOString(),assumptions:A,results:r},null,1))};
+$('#prec').onchange=e=>{setPrec(e.target.value);store.set('prec',e.target.value);touch(['value','capital','reports','sens','frontier','forecast','price'])};
+function theme(t){document.documentElement.dataset.theme=t;$('#theme').textContent=t==='dark'?'Light':'Dark'}
+$('#theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';store.set('theme',t);theme(t);paint()};
+theme(store.get('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(paint,150)});
+(async()=>{try{build();await boot();const i=await callRaw('info','');R.info=i;DEF=i.defaults;A=structuredClone(DEF);
+ const s=store.get('params');if(s)for(const g in A)if(s[g])for(const k in A[g])if(typeof s[g][k]===typeof A[g][k]&&k!=='corr')A[g][k]=s[g][k];
+ const p=store.get('prec')||(i.native?'standard':'quick');$('#prec').value=p;setPrec(p);
+ $('#engine').innerHTML=i.native?`<b>Rust engine, ${i.threads} threads</b>Running on this computer`:'<b>Rust engine, in the browser</b>Start Prophet for full speed';
+ const rs=el('<button style="display:block;padding:6px 0;text-decoration:underline">Reset assumptions</button>');rs.onclick=()=>{A=structuredClone(DEF);setPrec($('#prec').value);store.set('params',null);linked=true;store.set('linked',true);fill();touch(STAGES.map(x=>x[0]));toast('Assumptions reset')};$('#engine').append(rs);
+ fill();updates();const h=location.hash.slice(1);go(V[h]?h:'over');run()}catch(e){$('#msg').textContent='The engine could not start. '+e.message;$('#engine').textContent='Not running'}})();
+</script>
+</body>
+</html>

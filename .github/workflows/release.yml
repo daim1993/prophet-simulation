@@ -1,0 +1,53 @@
+# Every push to main is tested. If the version in Cargo.toml has not been
+# released yet, it is built and published, and installed copies update to it.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+      - name: Test
+        run: cargo test --release --locked
+      - name: Already released?
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "new=false"; else echo "new=true"; fi >> "$GITHUB_OUTPUT"
+      - name: Build
+        if: steps.v.outputs.new == 'true'
+        run: |
+          bash build.sh
+          mkdir -p out/Prophet
+          cp target/release/prophet.exe index.html out/
+          cp target/release/prophet.exe index.html README.md "Start Prophet.cmd" out/Prophet/
+          ./out/prophet.exe selftest
+          (cd out && 7z a -bso0 Prophet-Windows.zip Prophet)
+      - name: Publish
+        if: steps.v.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.v.outputs.version }}" out/prophet.exe out/index.html out/Prophet-Windows.zip \
+            --target "$GITHUB_SHA" --title "Prophet ${{ steps.v.outputs.version }}" --generate-notes
+      - name: Check that a copy can see the release
+        if: steps.v.outputs.new == 'true'
+        run: ./out/prophet.exe check-update

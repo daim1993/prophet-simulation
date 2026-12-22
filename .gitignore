@@ -1,0 +1,7 @@
+target/
+out/
+/index.html
+/prophet.exe
+prophet.old-*
+prophet.new-*
+prophet-settings.json
